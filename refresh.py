@@ -188,6 +188,27 @@ def check_release(records, heading, latest):
         raise PendingRelease(f"Waiting for intake {latest}. Latest intakes: {releases}")
 
 
+def browser_schoolfinder(url):
+    """Allow SchoolFinder to finish its JavaScript navigation in a standard browser."""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome")
+        page = browser.new_page()
+        try:
+            page.goto(url, wait_until="commit", timeout=30000)
+            page.wait_for_function(
+                "Array.isArray(window.__next_f) && document.title.includes('SchoolFinder')",
+                timeout=45000,
+            )
+            page.wait_for_load_state("domcontentloaded")
+            check(urlsplit(page.url).hostname == "www.moe.gov.sg", "Unexpected directory host")
+            return page.content().encode("utf-8")
+        finally:
+            print(f"Rendered directory title: {page.title()[:100]!r}")
+            browser.close()
+
+
 def refresh(latest, cache, offline, apply, *, check_pending=False):
     cache.mkdir(parents=True, exist_ok=True)
     session = requests.Session()
@@ -207,8 +228,11 @@ def refresh(latest, cache, offline, apply, *, check_pending=False):
             print(f"{name}: HTTP {res.status_code}, {len(res.content)} bytes, "
                   f"{res.headers.get('Content-Type')}, host {urlsplit(res.url).hostname}")
             res.raise_for_status()
-            check(res.status_code == 200, f"Expected a complete HTML response for {name}")
-            path.write_bytes(res.content)
+            if name == "moe.html" and res.status_code == 202 and check_pending:
+                path.write_bytes(browser_schoolfinder(url))
+            else:
+                check(res.status_code == 200, f"Expected a complete HTML response for {name}")
+                path.write_bytes(res.content)
         data = path.read_bytes()
         sources[name] = {"url": url, "sha256": hashlib.sha256(data).hexdigest()}
         return data.decode("utf-8")
