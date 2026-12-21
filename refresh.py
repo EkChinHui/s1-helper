@@ -190,17 +190,14 @@ def check_release(records, heading, latest):
 
 def browser_schoolfinder(url):
     """Allow SchoolFinder to finish its JavaScript navigation in a standard browser."""
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import expect, sync_playwright
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome")
         page = browser.new_page()
         try:
             page.goto(url, wait_until="commit", timeout=30000)
-            page.wait_for_function(
-                "Array.isArray(window.__next_f) && document.title.includes('SchoolFinder')",
-                timeout=45000,
-            )
+            expect(page).to_have_title(re.compile("SchoolFinder"), timeout=45000)
             page.wait_for_load_state("domcontentloaded")
             check(urlsplit(page.url).hostname == "www.moe.gov.sg", "Unexpected directory host")
             return page.content().encode("utf-8")
