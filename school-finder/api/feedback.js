@@ -1,6 +1,7 @@
 import { put } from '@vercel/blob'
 import { env } from 'node:process'
 import { submitFeedback } from '../lib/feedback.js'
+import { notifyFeedback } from '../lib/notify.js'
 
 export default async function feedback(req, res) {
   res.setHeader('Cache-Control', 'no-store')
@@ -18,6 +19,6 @@ export default async function feedback(req, res) {
     return res.status(400).end()
   }
   const status = await submitFeedback(body, req.headers['x-vercel-forwarded-for'],
-    env.BLOB_READ_WRITE_TOKEN, put)
+    env.BLOB_READ_WRITE_TOKEN, put, new Date(), notifyFeedback)
   return res.status(status).json({ received: status === 201 })
 }

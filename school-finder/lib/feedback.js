@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 
-export async function submitFeedback(body, ip, token, put, now = new Date()) {
+export async function submitFeedback(body, ip, token, put, now = new Date(), notify) {
   if (!body || body.website || !['data', 'bug', 'idea'].includes(body.category)) return 400
   const message = typeof body.message === 'string' ? body.message.trim() : ''
   const email = body.email ?? ''
@@ -18,9 +18,16 @@ export async function submitFeedback(body, ip, token, put, now = new Date()) {
       token, access: 'private', contentType: 'application/json',
       addRandomSuffix: false, allowOverwrite: false,
     })
-    return 201
   } catch (error) {
     if (/already exists|overwrite/i.test(error.message)) return 429
     return 503
   }
+
+  // Private storage is authoritative. A failed alert must not invite a duplicate submission.
+  try {
+    await notify?.({ category: data.category, submittedAt: data.submittedAt, path })
+  } catch {
+    console.error('Feedback alert failed after storage')
+  }
+  return 201
 }
