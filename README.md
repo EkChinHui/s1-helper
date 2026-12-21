@@ -18,7 +18,9 @@ Open the local address printed by Vite at `/`. Use `npm run build` for a product
 
 ## Feedback
 
-The feedback form posts to the production Vercel function at `/api/feedback`. Review the dated JSON files in the private `s1-helper-feedback` Blob store under `feedback/`. The optional email is for follow-up. Remove messages when they are no longer needed. There is no public read endpoint or email forwarding.
+The feedback form posts to the production Vercel function at `/api/feedback`. Review the dated JSON files in the private `s1-helper-feedback` Blob store under `feedback/`. The optional email is for follow-up. Remove messages when they are no longer needed. There is no public read endpoint. After a successful write, the server can send a Resend alert with the category, Singapore time and private record path. The message and contact address stay in Blob. Failed alerts do not change the submission result.
+
+To enable alerts, verify the sender domain `mail.ekchinhui.com` and publish a Resend template with alias `s1-helper-feedback` and string variables `CATEGORY`, `SUBMITTED_AT` and `RECORD_PATH`. An explicit `RESEND_TEMPLATE_ID` overrides the alias. Set `FEEDBACK_TO` and a sending-only `RESEND_API_KEY` restricted to that domain in Vercel production, then redeploy. Keep these out of client variables. Check function logs for the Resend email ID or failure code.
 
 Keep `BLOB_READ_WRITE_TOKEN` on the server and scoped to production. Local Vite runs only the UI. Run `node --test tests/*.test.js` in `school-finder` to test submission handling without writing to the store.
 
