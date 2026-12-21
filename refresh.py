@@ -40,7 +40,8 @@ def check(ok, message):
 def schoolfinder(html):
     # Read JSON data already delivered to the browser. Never execute page scripts.
     chunks = []
-    for node in BeautifulSoup(html, "lxml").select("script"):
+    page = BeautifulSoup(html, "lxml")
+    for node in page.select("script"):
         script = (node.string or "").strip().rstrip(";")
         prefix = "self.__next_f.push("
         if script.startswith(prefix) and script.endswith(")"):
@@ -49,7 +50,10 @@ def schoolfinder(html):
                 chunks.append(parts[1])
     payload = "".join(chunks)
     matches = list(re.finditer(r'"schools":\s*(?=\[\{)', payload))
-    check(len(matches) == 1, "Cannot identify one SchoolFinder school list. Check page format.")
+    if len(matches) != 1:
+        title = page.title.get_text(strip=True)[:100] if page.title else "untitled"
+        raise ValueError(f"Expected one SchoolFinder list, got {len(matches)} in "
+                         f"{len(chunks)} data chunks ({len(html)} characters, title {title!r})")
     records, _ = json.JSONDecoder().raw_decode(payload, matches[0].end())
     check(all("Secondary" in x["education_tags"] and x["status"] == "published"
               for x in records), "Unexpected SchoolFinder selection")
@@ -187,6 +191,10 @@ def check_release(records, heading, latest):
 def refresh(latest, cache, offline, apply, *, check_pending=False):
     cache.mkdir(parents=True, exist_ok=True)
     session = requests.Session()
+    session.headers.update({
+        "User-Agent": "S1Helper/1.0 (+https://github.com/EkChinHui/s1-helper)",
+        "Accept": "text/html,application/xhtml+xml",
+    })
     retries = Retry(total=2, backoff_factor=2, status_forcelist=(429, 502, 503, 504))
     session.mount("https://", HTTPAdapter(max_retries=retries))
     sources = {}
@@ -196,13 +204,16 @@ def refresh(latest, cache, offline, apply, *, check_pending=False):
             if sources:
                 time.sleep(2)
             res = session.get(url, timeout=60)
+            print(f"{name}: HTTP {res.status_code}, {len(res.content)} bytes, "
+                  f"{res.headers.get('Content-Type')}, host {urlsplit(res.url).hostname}")
             res.raise_for_status()
+            check(res.status_code == 200, f"Expected a complete HTML response for {name}")
             path.write_bytes(res.content)
         data = path.read_bytes()
         sources[name] = {"url": url, "sha256": hashlib.sha256(data).hexdigest()}
         return data.decode("utf-8")
 
-    records = schoolfinder(read("moe.html", MOE + "?journey=Secondary%20school"))
+    records = schoolfinder(read("moe.html", MOE + "/secondary%20school"))
     tables = {}
     for year in range(latest, latest - 3, -1):
         url = SG + ("all" if year == latest else str(year))
