@@ -28,6 +28,10 @@ ALIASES = {
 }
 
 
+class PendingRelease(Exception):
+    """A source still shows last year's results."""
+
+
 def check(ok, message):
     if not ok:
         raise ValueError(message)
@@ -168,7 +172,19 @@ def build(records, tables, latest):
     return rows
 
 
-def refresh(latest, cache, offline, apply):
+def check_release(records, heading, latest):
+    years = {entry["moe_school_info_psle_id"]["year"] for school in records
+             for entry in school["psle"]}
+    match = re.fullmatch(r"Secondary Cut-Off Point (\d{4})", heading)
+    check(years and match, "Unrecognised release format")
+    releases = {"MOE": max(years) + 1, "SG Schooling": int(match[1])}
+    check(all(y in (latest - 1, latest) for y in releases.values()),
+          f"Unexpected intakes for {latest}: {releases}")
+    if latest - 1 in releases.values():
+        raise PendingRelease(f"Waiting for intake {latest}. Latest intakes: {releases}")
+
+
+def refresh(latest, cache, offline, apply, *, check_pending=False):
     cache.mkdir(parents=True, exist_ok=True)
     session = requests.Session()
     retries = Retry(total=2, backoff_factor=2, status_forcelist=(429, 502, 503, 504))
@@ -190,7 +206,11 @@ def refresh(latest, cache, offline, apply):
     tables = {}
     for year in range(latest, latest - 3, -1):
         url = SG + ("all" if year == latest else str(year))
-        tables[year] = sg_scores(read(f"sg-{year}.html", url), year)
+        html = read(f"sg-{year}.html", url)
+        if check_pending and year == latest:
+            title = BeautifulSoup(html, "lxml").h1
+            check_release(records, title.get_text(strip=True) if title else "", latest)
+        tables[year] = sg_scores(html, year)
     rows = build(records, tables, latest)
     report = {
         "generated": datetime.now(ZoneInfo("Asia/Singapore")).isoformat(timespec="seconds"),

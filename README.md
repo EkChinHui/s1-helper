@@ -16,6 +16,20 @@ npm run dev
 
 Open the local address printed by Vite at `/`. Use `npm run build` for a production build and `npx eslint src` for the UI checks. The app ships with the reviewed CSV. Search, filtering and the shortlist run in the browser. Shortlists use local storage where available. A local postal lookup uses 2023 coordinates and may miss newer addresses. The map uses OneMap for street details and a simplified URA outline offline. See the frontend README for attribution.
 
+## Feedback
+
+The feedback form posts to the production Vercel function at `/api/feedback`. Review the dated JSON files in the private `s1-helper-feedback` Blob store under `feedback/`. The optional email is for follow-up. Remove messages when they are no longer needed. There is no public read endpoint or email forwarding.
+
+Keep `BLOB_READ_WRITE_TOKEN` on the server and scoped to production. Local Vite runs only the UI. Run `node --test tests/*.test.js` in `school-finder` to test submission handling without writing to the store.
+
+## December checks
+
+[Check S1 cut-offs](https://github.com/EkChinHui/s1-helper/actions/workflows/cutoffs.yml) runs daily at 10:17 am Singapore time in December, on changes to the checker on main, or with **Run workflow** on main. December checks target the following January. A manual run in other months checks the current intake.
+
+The job waits if either source still lists the previous intake. Invalid formats, disagreements, and a release still missing on 31 December fail the run. A change to the school codes, years or cut-offs triggers a candidate test and a review PR on `automation/s1-<intake>`. The bot owns that branch and can update it. Only the CSV and report belong in the PR. Review before merging. Unchanged scores, timestamps and source hashes alone do not trigger a PR.
+
+Under **Settings → Actions → General**, enable **Allow GitHub Actions to create and approve pull requests**. The workflow never approves or merges. GitHub may disable scheduled workflows after 60 days of public repository inactivity. Check the Actions page before December and re-enable the workflow if needed.
+
 ## Refresh the data
 
 Use Python 3.13 with the project's uv environment or install the three parser dependencies shown below. Run the commands from the repository root. Choose the S1 intake after the most recently published PSLE posting results. For example, the 2026 PSLE corresponds to S1 in 2027.
