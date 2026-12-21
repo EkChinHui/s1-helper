@@ -1,11 +1,14 @@
+import process from 'node:process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// https://vite.dev/config/
+// Keep the old Pages URL usable while the custom domain propagates.
+const pages = process.env.GITHUB_ACTIONS === 'true' && !process.env.VERCEL
+
 export default defineConfig({
   plugins: [react()],
-  base: '/s1-helper/',
+  base: pages ? '/s1-helper/' : '/',
   build: {
-    outDir: '../dist',
+    outDir: pages ? '../dist' : 'dist',
   },
 })

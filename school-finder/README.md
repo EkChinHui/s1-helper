@@ -2,7 +2,6 @@
 
 An interactive web application to help students and parents find suitable Singapore secondary schools based on Achievement Level (AL) scores and location proximity.
 
-[![Deploy to GitHub Pages](https://github.com/EkChinHui/s1-helper/workflows/Deploy%20to%20GitHub%20Pages/badge.svg)](https://github.com/EkChinHui/s1-helper/actions)
 
 ## Features
 
@@ -16,11 +15,11 @@ An interactive web application to help students and parents find suitable Singap
   | 21-22    | PG2, PG3 |
   | 23-24    | PG2 |
   | 25       | PG1, PG2 |
-  | 26-30    | PG1 |
+  | 26-30    | PG1 with AL7 or better in English and Maths |
 
 - **Dynamic COP Display**: School cards only show Cut-Off Points for your eligible posting groups
 - **Adjustable Range**: Set both minimum and maximum cut-off points to find schools that match your preferences
-- **Historical Data Toggle**: Option to include schools based on historical maximum COP (2023-2025)
+- **Historical Data Toggle**: Option to include schools based on historical maximum COP (latest three S1 intakes)
 
 ### Location-Based Search
 
@@ -32,7 +31,7 @@ An interactive web application to help students and parents find suitable Singap
 - **Postal Code Lookup**: Enter your 6-digit postal code for precise location matching
 - **Distance Filtering**: Find schools within a customizable radius (1-50 km)
 - **Sort by Distance**: Sort results by nearest schools first when location is set
-- **Automatic Geocoding**: Uses OneMap API for accurate Singapore addresses
+- **Automatic Geocoding**: Uses a local postal directory for approximate coordinates
 
 ### Interactive Map
 
@@ -49,11 +48,11 @@ Each school card displays:
 - School name and full address
 - Town/planning area
 - Distance from your location (when location is set)
-- **COP History Table**: 3-year historical cut-off points (2023-2025) for your eligible posting groups only
+- **COP History Table**: 3-year historical cut-off points (latest three S1 intakes) for your eligible posting groups only
 
 ## Live Demo
 
-Visit the live application: **[https://ekchinhhui.github.io/s1-helper/](https://ekchinhhui.github.io/s1-helper/)**
+Visit the live application: **[https://s1.ekchinhui.com/](https://s1.ekchinhui.com/)**
 
 ## Technology Stack
 
@@ -65,16 +64,16 @@ Visit the live application: **[https://ekchinhhui.github.io/s1-helper/](https://
   - OneMap API (Singapore government mapping service)
 - **Geolocation**:
   - GeoLib (distance calculations)
-  - OneMap Geocoding API (postal code lookup)
+  - Local postcode search with a map pin fallback
 - **Data Processing**: CSV parsing
 - **Styling**: CSS3 with custom styles
-- **Hosting**: GitHub Pages
+- **Hosting**: Vercel
 
 ## Prerequisites
 
 - Node.js 20.19+ or 22.12+ and npm
 - Modern web browser with JavaScript enabled
-- Internet connection (for map tiles and geocoding API)
+- Internet connection (for live street tiles)
 
 ## Local Development
 
@@ -97,7 +96,7 @@ npm install
 npm run dev
 ```
 
-The app will be available at `http://localhost:5173`
+The app will be available at `http://localhost:5173/`
 
 ### 4. Build for Production
 
@@ -113,140 +112,26 @@ The optimized production build will be in the `dist/` folder.
 npm run preview
 ```
 
-## Data Format
+## Data format and refresh
 
-The application expects a CSV file at `public/schools.csv` with the following columns:
+See the [refresh guide](../README.md). The app reads `public/schools.csv` using
+`csv-parse` and discovers the intake years from the column names. Use the
+validated refresh script in the parent folder to update it. The bundled CSV
+already contains the current snapshot.
 
-```csv
-School Name,Town,Address,2025_IP,2025_PG3,2025_PG2,2025_PG1,2024_IP,2024_PG3,2024_PG2,2024_PG1,2023_IP,2023_PG3,2023_PG2,2023_PG1,Detail URL,Scrape Timestamp,Latitude,Longitude
-```
+## Deployment
 
-### Column Descriptions
+The Vercel project builds `school-finder` with `npm ci` and `npm run build` and serves `dist` from the root of [s1.ekchinhui.com](https://s1.ekchinhui.com). Production tracks `main`. The data refresh runs separately before the CSV is committed.
 
-| Column | Description | Example |
-|--------|-------------|---------|
-| `School Name` | Official school name | Raffles Institution |
-| `Town` | Planning area/town | Bishan |
-| `Address` | Full postal address | 1 Raffles Institution Lane Singapore 575954 |
-| `2025_IP` | 2025 IP cut-off | 6 |
-| `2025_PG1/2/3` | 2025 Posting Group cut-offs | 14 |
-| `2024_*` / `2023_*` | Historical cut-offs | Same format |
-| `Detail URL` | School info link | https://sgschooling.com/... |
-| `Latitude` | School latitude | 1.3404 |
-| `Longitude` | School longitude | 103.8481 |
-
-### Score Format Examples
-
-- **IP Scores**: `6`, `7M` (single/double digit, optionally with M for Mother Tongue affiliation)
-- **PG Scores**: `14`, `22` (COP values - the upper bound of the AL range)
-- **No Programme**: `-` or `--` (school doesn't offer this stream)
-
-## Obtaining School Data
-
-### Option 1: Use the Scraper (Recommended for Fresh Data)
-
-The parent repository includes a Python web scraper:
-
-```bash
-# From the repository root
-cd ..
-pip install -r requirements.txt
-python scraper.py
-```
-
-This will:
-- Scrape ~140 Singapore secondary schools
-- Extract cut-off points for all programmes (IP, PG1, PG2, PG3)
-- Include 2023, 2024, and 2025 data
-- Get school addresses and coordinates
-- Output to `school-finder/public/schools.csv`
-
-**Note**: The scraper extracts the upper bound (COP) from AL range data (e.g., "12 - 16" becomes "16").
-
-### Option 2: Manual Data Entry
-
-You can create your own CSV file based on data from:
-- Ministry of Education (MOE) website
-- School websites
-- Education portals
-
-### Option 3: Use Sample Data
-
-The repository includes sample data for testing purposes in `public/schools.csv`.
-
-## Deployment to GitHub Pages
-
-### Automatic Deployment (Recommended)
-
-The repository includes a GitHub Actions workflow that automatically deploys to GitHub Pages when you push to the main branch.
-
-1. **Enable GitHub Pages**:
-   - Go to your repository settings
-   - Navigate to Pages
-   - Source: Select "GitHub Actions"
-
-2. **Push to Main Branch**:
-   ```bash
-   git add .
-   git commit -m "Deploy school finder"
-   git push origin main
-   ```
-
-3. **Wait for Deployment**:
-   - Check the Actions tab for deployment progress
-   - Once complete, visit: `https://[username].github.io/s1-helper/`
-
-### Manual Deployment
-
-If you prefer manual deployment:
-
-```bash
-cd school-finder
-npm run build
-cd ..
-
-# Deploy the dist folder to gh-pages branch
-npx gh-pages -d dist
-```
+GitHub Actions uses the legacy subpath and output directory for existing GitHub Pages links.
 
 ## Configuration
 
-### Changing Repository Name
+### Map settings and attribution
 
-If you fork this repository with a different name, update `vite.config.js`:
+The [local lookup](https://github.com/Zarilex09/Singapore_Addresses) includes approximate coordinates for 122,259 postal codes. See `public/postcodes-LICENSE.txt` and `tools/postcodes.py` for attribution and rebuilding instructions.
 
-```javascript
-export default defineConfig({
-  base: '/your-repo-name/',  // Change this
-  // ...
-})
-```
-
-### Customizing Map Settings
-
-Edit `src/App.jsx` to customize:
-
-```javascript
-// Default map zoom level
-zoom={11}
-
-// Default distance filter (km)
-const [maxDistance, setMaxDistance] = useState(50);
-
-// Map tile provider (currently OneMap)
-url="https://www.onemap.gov.sg/maps/tiles/Default/{z}/{x}/{y}.png"
-```
-
-### Adding More Towns
-
-Update the `TOWN_COORDS` object in `src/App.jsx`:
-
-```javascript
-const TOWN_COORDS = {
-  'Your Town': { lat: 1.xxxx, lng: 103.xxxx },
-  // ...
-};
-```
+The offline map uses simplified [URA Master Plan 2019 Subzone Boundary (No Sea)](https://data.gov.sg/datasets/d_8594ae9ff96d0c708bc2af633048edfb/view) polygons merged into planning areas under the [Singapore Open Data Licence](https://data.gov.sg/open-data-licence). See `tools/boundaries.py` to regenerate. Street tiles come from OneMap. Town points are in `src/schools.js` and map settings are in `src/SchoolMap.jsx`.
 
 ## Browser Compatibility
 
@@ -261,13 +146,13 @@ const TOWN_COORDS = {
 - **No User Data Collection**: This app runs entirely in your browser
 - **No Cookies**: No tracking or analytics
 - **External APIs**:
-  - OneMap API for geocoding (postal code to coordinates)
+  - Postal queries remain in the browser
   - OneMap tiles for map display
 - **Data Source**: School data is scraped from public websites
 
 ## Known Issues & Limitations
 
-1. **Geocoding Limits**: OneMap API has rate limits. If you make too many postal code lookups quickly, you may get errors.
+1. **Postcodes**: The offline directory dates to August 2023. For newer addresses choose a town or use a map pin.
 2. **Browser Caching**: Map tiles are cached by your browser. Use Ctrl+Shift+R to force refresh if maps don't load.
 3. **Mobile Performance**: Large datasets may be slower on older mobile devices.
 4. **Scraper Reliability**: The web scraper may break if the source website changes structure.
@@ -329,4 +214,4 @@ This project is for educational purposes. School data is publicly available info
 
 ---
 
-*Last Updated: November 2025*
+*Last Updated: December 2026*

@@ -1,0 +1,59 @@
+{
+  "generated": "2026-12-21T16:37:37+08:00",
+  "sources": {
+    "moe.html": {
+      "url": "https://www.moe.gov.sg/schoolfinder?journey=Secondary%20school",
+      "sha256": "3822e9132f49e32349ecb77df973f23ce475fb632dde30b678e1589f3b96e0e2"
+    },
+    "sg-2027.html": {
+      "url": "https://sgschooling.com/secondary/cop/all",
+      "sha256": "89f47048163d6f6f68cf62699830c321464bc93f398ef42b0882abf302c8b5df"
+    },
+    "sg-2026.html": {
+      "url": "https://sgschooling.com/secondary/cop/2026",
+      "sha256": "7ec4f6a2aadfb6f9755f9a0f83f9f5dd0ae77c81b45eb70ec7b710d323366017"
+    },
+    "sg-2025.html": {
+      "url": "https://sgschooling.com/secondary/cop/2025",
+      "sha256": "a1bdfae04a4188da30419ae5299eb03901b13cefbcb7f6d994f342dc3e82ddff"
+    }
+  },
+  "schools": 139,
+  "without_psle_records": [
+    "Assumption Pathway School",
+    "Crest Secondary School",
+    "Northlight School",
+    "NUS High School of Mathematics and Science",
+    "School of Science and Technology, Singapore",
+    "School of the Arts, Singapore",
+    "Singapore Sports School",
+    "Spectra Secondary School"
+  ],
+  "intakes": {
+    "2027": {
+      "psle": 2026,
+      "source": "MOE checked against SG Schooling",
+      "numeric": 443,
+      "no_posting": 8,
+      "vacancies": 25,
+      "higher_chinese": 11
+    },
+    "2026": {
+      "psle": 2025,
+      "source": "MOE checked against SG Schooling",
+      "numeric": 444,
+      "no_posting": 7,
+      "vacancies": 28,
+      "higher_chinese": 12
+    },
+    "2025": {
+      "psle": 2024,
+      "source": "SG Schooling only",
+      "numeric": 442,
+      "no_posting": 0,
+      "vacancies": 0,
+      "higher_chinese": 12
+    }
+  },
+  "csv_sha256": "5e76069129b144a60c170af9e08dab24467b409838e3632470f3efed5fcb1845"
+}

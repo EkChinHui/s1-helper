@@ -1,154 +1,48 @@
-# Singapore Secondary School Cut-Off Points Scraper & Finder
+# S1 Helper
 
-A Python web scraper that collects secondary school cut-off point data from sgschooling.com, plus a React-based school finder application.
+Compare historical Singapore secondary school cut-off points by S1 intake, school, route and affiliation. This is an independent reference tool. Meeting a past cut-off does not guarantee admission. Read [MOE's guide](https://www.moe.gov.sg/secondary/s1-posting/how-to-choose/understand-psle-score-ranges) for context.
 
-## Features
+Production runs on Vercel at [s1.ekchinhui.com](https://s1.ekchinhui.com). The Vercel project uses `school-finder` as its root and deploys the `main` branch.
 
-### Scraper
-- Scrapes ~140 secondary schools with cut-off point data
-- Includes historical data (2023, 2024, 2025)
-- Extracts school addresses and town locations
-- Separates affiliated vs non-affiliated cut-off points
-- Separates HCL (Higher Chinese Language) grades (D/M/P) from numeric scores
-- Detects school gender type (boys/girls/co-ed)
-- Preview mode: scrapes 15 schools first, then prompts for confirmation
-- Automatic retry logic for failed requests
-- Rate limiting (2-second delays) to be respectful
-- Exports to CSV format
+## Run the local app
 
-### School Finder (React App)
-- Filter schools by AL score based on eligible posting groups
-- Filter by school type (boys/girls/co-ed/all)
-- Filter by distance from your location (town or postal code)
-- Support for affiliated school cut-off points
-- Historical maximum cut-off option (2023-2025)
-- Interactive map view with school markers
-- Sort by name or distance
+From the repository root, use Node 22.12 or later.
 
-## Data Collected
-
-- School Name
-- Gender (boys/girls/mixed)
-- Town
-- Address
-- Latitude/Longitude coordinates
-- Cut-off points for IP, PG3, PG2, PG1 (2023, 2024, 2025)
-- Affiliated cut-off points (IP_Aff, PG3_Aff, PG2_Aff, PG1_Aff)
-- HCL grade columns (e.g., 2025_IP_HCL)
-- School detail URL
-- Scrape timestamp
-
-## Installation
-
-### Scraper
-
-```bash
-# Install dependencies using uv
-uv sync
-
-# Or using pip
-pip install -r requirements.txt
-```
-
-### School Finder
-
-```bash
+```sh
 cd school-finder
-npm install
-```
-
-## Usage
-
-### Run the scraper
-
-```bash
-uv run python scraper.py
-```
-
-The script will:
-1. Fetch the main page with all schools
-2. Scrape 15 schools as a preview
-3. Prompt for confirmation to continue
-4. Visit each school's detail page (with 2-second delays)
-5. Extract address, historical cut-off data, and affiliated cut-offs
-6. Export everything to `data/schools.csv`
-
-### Run the School Finder
-
-```bash
-cd school-finder
+npm ci
 npm run dev
 ```
 
-### Inject coordinates into CSV
+Open the local address printed by Vite at `/`. Use `npm run build` for a production build and `npx eslint src` for the UI checks. The app ships with the reviewed CSV. Search, filtering and the shortlist run in the browser. Shortlists use local storage where available. A local postal lookup uses 2023 coordinates and may miss newer addresses. The map uses OneMap for street details and a simplified URA outline offline. See the frontend README for attribution.
 
-If you have a raw CSV without coordinates:
+## Refresh the data
 
-```bash
-uv run python inject_coordinates.py
+Use Python 3.13 with the project's uv environment or install the three parser dependencies shown below. Run the commands from the repository root. Choose the S1 intake after the most recently published PSLE posting results. For example, the 2026 PSLE corresponds to S1 in 2027.
+
+```sh
+python -m pip install requests beautifulsoup4 lxml
+python refresh.py --intake 2027
 ```
 
-This uses cached coordinates from `data/school_coordinates.json`.
+The first run writes four public page snapshots, a candidate CSV and a report to the ignored directory `data/2027/`. Review the school list, counts, unexpected changes and sample profiles. Then apply that same candidate by replaying the saved inputs.
 
-## Configuration
-
-You can customize settings in `.env`:
-
-```env
-REQUEST_DELAY=2.0      # Seconds between requests
-MAX_RETRIES=3          # Max retry attempts per request
-TIMEOUT=30             # Request timeout in seconds
-OUTPUT_FILE=data/schools.csv  # Output file path
+```sh
+python refresh.py --intake 2027 --offline --apply
+python -m unittest -v
 ```
 
-## Output Format
+Only `--apply` updates `school-finder/public/schools.csv` and `refresh-report.json`. This does not commit or deploy. A failed comparison leaves the app data in place. For a separate review run use `--cache PATH`. Keep raw page snapshots private. Do not run the older scraper or enrichment scripts over this CSV. They use an earlier schema with fixed years.
 
-CSV file with columns:
-- School Name, Gender, Town, Address
-- 2025_IP, 2025_IP_HCL, 2025_IP_Aff, 2025_IP_Aff_HCL
-- 2025_PG3, 2025_PG2, 2025_PG1
-- 2025_PG3_Aff, 2025_PG3_Aff_HCL, 2025_PG2_Aff, 2025_PG2_Aff_HCL, 2025_PG1_Aff, 2025_PG1_Aff_HCL
-- (Same pattern for 2024 and 2023)
-- Detail URL, Scrape Timestamp
+## Coverage and checks
 
-## Project Structure
-
-```
-s1-helper/
-├── config.py                 # Configuration settings
-├── scraper.py               # Main entry point
-├── inject_coordinates.py    # Coordinate injection script
-├── models/school.py         # School data model
-├── parsers/
-│   ├── main_page_parser.py  # Parse main table
-│   └── detail_page_parser.py # Parse school details
-├── utils/
-│   ├── http_client.py       # HTTP with retry logic
-│   ├── rate_limiter.py      # Rate limiting
-│   └── csv_writer.py        # CSV export
-├── data/
-│   ├── schools.csv          # Output file
-│   └── school_coordinates.json # Cached coordinates
-└── school-finder/           # React application
-    ├── src/App.jsx          # Main app component
-    └── public/schools.csv   # CSV for frontend
-```
-
-## Notes
-
-- The scraper respectfully adds 2-second delays between requests
-- Automatic retry logic handles temporary network issues
-- Schools without cut-off points are excluded
-- Affiliated cut-offs are extracted from detail pages where available
-- HCL grades (D=Distinction, M=Merit, P=Pass) are stored separately for sorting
-
-## Legal & Ethics
-
-- Data is scraped from publicly accessible pages
-- Educational/research use case
-- Respectful rate limiting implemented
-- No circumvention of access controls
+- [MOE SchoolFinder](https://www.moe.gov.sg/schoolfinder?journey=Secondary%20school) supplies the school code, address, coordinates, school type, current subjects and latest two PSLE cohorts. The script reads embedded JSON from the public page. Its format may change. It never executes the downloaded JavaScript.
+- [SG Schooling](https://sgschooling.com/secondary/cop/all) labels results by intake. Compare each available numeric cut-off and Higher Chinese suffix for the two overlapping years. The third, oldest year comes from its archive alone. The sources may share underlying data. A match checks extraction and alignment, not independent collection.
+- The script stops on an unexpected year or roster difference. Reconcile school openings, closures, renames and changed identifiers before another run. A missing pathway is never filled from another year. Only schools with PSLE records are included.
+- The [report](refresh-report.json) records the sources, hashes, exclusions and counts. For the 2025 intake, [MOE confirmed Outram Secondary took no new S1 students](https://www.moe.gov.sg/news/press-releases/20240116-meeting-shifting-demand-for-school-and-preschool-places-across-singapore). The empty row is intentional.
+- CSV columns such as `2027_PG3` and `2027_IP_Aff` give the upper end of the score range. `NP` means no student was posted on that route. A dash means no figure is available. `30*` reflects spare capacity. D, M and P in parentheses indicate Higher Chinese Distinction, Merit and Pass. The oldest intake does not distinguish vacancy annotations or explicit no-posting records.
+- CL, ML and TL represent listed Chinese, Malay and Tamil subjects. H denotes Higher Mother Tongue. Subject listings describe the current cohort and may change. The app does not assess individual affiliation, language eligibility, tie-breakers or subject prerequisites.
 
 ## License
 
-For personal and educational use.
+For personal and educational use. Source data remains subject to its providers' terms.
