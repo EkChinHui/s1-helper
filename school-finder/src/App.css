@@ -1394,3 +1394,55 @@ dialog::backdrop {
   font-size: 11px;
   text-shadow: 0 1px 3px white;
 }
+
+.feedback {
+  display: grid;
+  gap: 16px;
+}
+.feedback h2 {
+  margin-bottom: 0;
+}
+.feedback label {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.feedback select,
+.feedback textarea,
+.feedback input[type='email'] {
+  width: 100%;
+  color: inherit;
+  font: 400 16px/1.4 'DM Sans', sans-serif;
+  border: 1px solid #b5c7bf;
+  border-radius: 9px;
+  padding: 10px;
+}
+.feedback select {
+  appearance: auto;
+}
+.feedback textarea {
+  resize: vertical;
+}
+.feedback > svg.lucide {
+  color: var(--green);
+  width: 36px;
+  height: 36px;
+}
+.feedback .feedback-error {
+  color: #a33b20;
+}
+@media (max-width: 700px) {
+  nav .help {
+    min-height: 40px;
+    min-width: 32px;
+  }
+  nav {
+    gap: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .saved svg {
+    display: none;
+  }
+}

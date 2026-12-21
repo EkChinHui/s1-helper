@@ -12,6 +12,7 @@ import {
   List,
   Map as MapIcon,
   MapPin,
+  MessageSquarePlus,
   Search,
   SlidersHorizontal,
   X,
@@ -19,6 +20,7 @@ import {
 import { Campus, BookMark, SchoolIcon } from './Campus'
 import { FilterPanel, Score } from './Filters'
 import { cutoff, languages, routes, tracks, types } from './schools'
+import Feedback from './Feedback'
 import SchoolMap from './SchoolMap'
 import './App.css'
 
@@ -390,6 +392,10 @@ function App() {
               <BookMark />
               S1 Helper
             </button>
+            <button className="help" onClick={() => setModal('feedback')} aria-label="Give feedback" title="Give feedback">
+              <MessageSquarePlus />
+              <span>Give feedback</span>
+            </button>
             <button className="help" onClick={() => setModal('help')} aria-label="How it works">
               <CircleHelp />
               <span>How it works</span>
@@ -688,7 +694,8 @@ function App() {
               Cut-offs are historical and do not guarantee admission.{' '}
               <button className="link" onClick={() => setModal('help')}>
                 Sources &amp; score guide
-              </button>
+              </button>{' · '}
+              <button className="link" onClick={() => setModal('feedback')}>Give feedback</button>
             </p>
           </div>
         </div>
@@ -702,11 +709,13 @@ function App() {
               ? 'School filters'
               : modal.school
                 ? name(modal.school)
-                : 'How it works'
+                : modal === 'feedback' ? 'Give feedback' : 'How it works'
           }
         >
           {modal === 'filters' ? (
             <FilterPanel mobile {...filterProps} />
+          ) : modal === 'feedback' ? (
+            <Feedback close={close} />
           ) : modal === 'help' ? (
             <Help years={years} />
           ) : (
