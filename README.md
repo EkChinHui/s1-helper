@@ -2,7 +2,7 @@
 
 Compare historical Singapore secondary school cut-off points by S1 intake, school, route and affiliation. This is an independent reference tool. Meeting a past cut-off does not guarantee admission. Read [MOE's guide](https://www.moe.gov.sg/secondary/s1-posting/how-to-choose/understand-psle-score-ranges) for context.
 
-Production runs on Vercel at [s1.ekchinhui.com](https://s1.ekchinhui.com). The Vercel project uses `school-finder` as its root and deploys the `main` branch.
+Production runs on Vercel at [s1.ekchinhui.com](https://s1.ekchinhui.com). The Vercel project uses `school-finder` as its root and deploys the `main` branch. GitHub Pages serves only the redirect in `pages/index.html` for existing bookmarks.
 
 ## Run the local app
 
